@@ -610,7 +610,7 @@ function renderChar(o){
   const gear=(T,p)=>{
     const L=Math.min(20,Math.max(1,+o.lvl||1)),dx=md(T("DES")),st=md(T("FOR")),a=ARM[o.eq.armor],it=[];
     const fsd=FS[o.cls],fl=(fsd&&L>=fsd.lv?[o.fs[0],o.cls==="Guerriero"&&o.arch==="Campione"&&L>=10?o.fs[1]:""]:[]).filter(Boolean);fsUpdate(L);
-    let ac=a?a.c+(a.t==="L"?dx:a.t==="M"?Math.min(2,dx):0):10+dx+(o.cls==="Barbaro"?md(T("COS")):o.cls==="Monaco"?md(T("SAG")):0);
+    let ac=a?a.c+(a.t==="L"?dx:a.t==="M"?Math.min(2,dx):0):(o.cls==="Stregone"&&o.arch==="Discendenza Draconica"?13:10)+dx+(o.cls==="Barbaro"?md(T("COS")):o.cls==="Monaco"&&!o.eq.shield?md(T("SAG")):0);
     if(o.eq.shield)ac+=2;if(a&&fl.includes("Difesa"))ac+=1;ac+=+o.acb||0;
     curAC=ac;if(o.acv!==ac){o.acv=ac;later("pg",o)}it.push("Classe Armatura "+ac);
     if(a&&a.s)it.push("Svantaggio a Furtività");
@@ -789,7 +789,7 @@ function renderChar(o){
     hpIn.addEventListener("input",()=>{hpGain=+hpIn.value||0});
     const parts=[
       h("div",{class:"bar"},h("h2",{class:"grow"},"Sali al livello "+N),h("button",{class:"btn ghost",textContent:"Annulla",onclick:()=>{modal.hidden=true}})),
-      h("div",{class:"status"},o.cls+" · dado vita d"+die+" · modificatore COS "+sg(cm)),
+      h("div",{class:"status"},o.cls+" · dado vita d"+die+" · modificatore COS "+sg(cm)+(o.cls==="Stregone"?" · Resilienza Draconica: +1 PF in automatico se hai la Discendenza Draconica":"")),
       h("h3",{},"Punti ferita"),
       h("div",{class:"bar"},
         h("button",{class:"btn ghost",textContent:"Valore medio ("+avg+")",onclick:()=>{hpGain=avg;hpIn.value=hpGain;rollOut.textContent=""}}),
@@ -807,7 +807,7 @@ function renderChar(o){
       h("button",{class:"btn",textContent:"Conferma livello "+N,onclick:()=>{
         if(nA>0&&used()>2*nA){err.textContent="Hai assegnato più di "+2*nA+" punti.";return}
         if(sb&&!arch&&N>=sb.lv&&!o.arch){err.textContent="Scegli la sottoclasse ("+sb.label+").";return}
-        o.lvl=N;o.hp=(+o.hp||0)+hpGain;o.hpc=(+o.hpc||0)+hpGain;
+        const drc=o.cls==="Stregone"&&arch==="Discendenza Draconica"?1:0;o.lvl=N;o.hp=(+o.hp||0)+hpGain+drc;o.hpc=(+o.hpc||0)+hpGain+drc;
         for(const a of AB)if(pts[a])o.asi[a]=(+o.asi[a]||0)+pts[a];
         o.arch=arch;put("pg",o);modal.hidden=true;render();scrollTo(0,0)}}));
     modal.replaceChildren(h("div",{class:"mbox",role:"dialog","aria-label":"Sali di livello"},...parts));modal.hidden=false;
