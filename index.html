@@ -478,6 +478,14 @@ const eqAmmo=(o,k)=>Math.max(0,Math.round(+o.eq["a"+k]||0));
 const eqWeight=o=>{const e=o.eq||{};let t=(ITEMS[e.armor]||0)+(ITEMS[e.shield]||0);
   for(const k of["w1","w2"]){const n=e[k];if(!n)continue;t+=(ITEMS[n]||0)*(wThrow(n)?eqQty(o,k):1);const a=wAmmo(n);if(a)t+=a.w*eqAmmo(o,k)}return t};
 const eqLabel=(o,k)=>{const n=o.eq[k];if(!n)return"";if(wThrow(n)){const q=eqQty(o,k);return q===1?n:n+" ×"+q}const a=wAmmo(n);return a?n+" ("+eqAmmo(o,k)+" "+a.nm+")":n};
+const MAD=L=>L>=17?10:L>=11?8:L>=5?6:4;
+const monkMA=o=>o.cls==="Monaco"&&!ARM[(o.eq||{}).armor]&&!(o.eq||{}).shield;
+const monkW=(n,W)=>!!W&&!W.r&&(n==="Spada corta"||(W.g===0&&!W.two));
+function spd(o,T){const r=R[o.race]||{},v=((r.s||{})[o.sub]||{}).v||r.v;if(!v)return 0;
+  const L=Math.min(20,Math.max(1,+o.lvl||1)),e=o.eq||{},a=ARM[e.armor];let x=+v;
+  if(o.cls==="Monaco"&&!a&&!e.shield&&L>=2)x+=L>=18?9:L>=14?7.5:L>=10?6:L>=6?4.5:3;
+  if(o.cls==="Barbaro"&&L>=5&&!(a&&a.t==="H"))x+=3;
+  if(a&&a.f&&T("FOR")<a.f&&o.race!=="Nano")x-=3;return x}
 function renderChar(o){
   o.sub=o.sub||"";o.he=o.he||["",""];o.imgs=o.imgs||[];o.skills=o.skills||{};o.bg=o.bg||"";o.links=o.links||[];o.asi=o.asi||{};o.used=o.used||{};o.inv=o.inv||[];o.coins=+o.coins||0;if(!o.money||typeof o.money!=="object")o.money={mr:0,ma:0,me:0,mo:o.coins,mp:0};o.eq=o.eq||{armor:"",shield:"",w1:"",w2:""};o.align=o.align||"";o.acb=+o.acb||0;o.arch=o.arch||"";o.fs=o.fs||["",""];o.res=o.res||{};o.diary=o.diary||{};if(o.arch==="Negromanzia")o.arch="Necromanzia";if(o.cls==="Ladro"&&o.arch==="Ladro")o.arch="Furfante";if(o.arch==="Negromanzia")o.arch="Necromanzia";
   const ui={},sk={},chips=h("div",{class:"chips"});
@@ -491,7 +499,7 @@ function renderChar(o){
     let pp=10+md(T("SAG"));
     for(const[n,a]of SK){const v=md(T(a))+(o.skills[n]?p:0);sk[n].textContent=sg(v);if(n==="Percezione")pp+=o.skills[n]?p:0}
     const nSk=SK.filter(([n])=>o.skills[n]).length,eSk=(CSKN[o.cls]||0)+((BG[o.bg]||[]).length)+((RSK[o.race]||[]).length)+(RSKN[o.race]||0);
-    const vel=sb.v||r.v,items=[...(o.cls?["Competenze nelle abilità "+nSk+"/"+eSk+(nSk>eSk?" ⚠ troppe":nSk<eSk?" (da scegliere: "+(eSk-nSk)+")":" ✓")]:[]),"Bonus di competenza "+sg(p),"Iniziativa "+sg(md(T("DES"))),"Percezione passiva "+pp];
+    const vel=spd(o,T),items=[...(o.cls?["Competenze nelle abilità "+nSk+"/"+eSk+(nSk>eSk?" ⚠ troppe":nSk<eSk?" (da scegliere: "+(eSk-nSk)+")":" ✓")]:[]),"Bonus di competenza "+sg(p),"Iniziativa "+sg(md(T("DES"))),"Percezione passiva "+pp];
     if(vel)items.push("Velocità "+String(vel).replace(".",",")+" m");
     const L=Math.min(20,Math.max(1,+o.lvl||1));
     if(cl[0]){const u=Math.max(0,Math.min(L,+o.hdu||0));items.push("Dadi Vita "+(L-u)+"/"+L+" (d"+cl[0]+")")}
@@ -550,7 +558,7 @@ function renderChar(o){
   const dl=h("datalist",{id:"items"},...Object.keys(ITEMS).map(n=>h("option",{value:n})));
   const invCalc=T=>{
     const f=T("FOR"),tot=o.inv.reduce((a,i)=>a+(+i.w||0)*(+i.q||0),0)+(+o.coins||0)/100+eqWeight(o);
-    const a=2.5*f,b=5*f,c=7.5*f,r=R[o.race]||{},v=((r.s||{})[o.sub]||{}).v||r.v;
+    const a=2.5*f,b=5*f,c=7.5*f,v=spd(o,T);
     let st,col,dv=0;
     if(tot>c){st="Oltre la capacità di trasporto: non puoi portare altro peso.";col="#b2483c";dv=6}
     else if(tot>b){st="Pesantemente ingombrato: velocità −6 m e svantaggio a prove di caratteristica, tiri per colpire e tiri salvezza di Forza, Destrezza e Costituzione.";col="#b2483c";dv=6}
@@ -606,7 +614,7 @@ function renderChar(o){
     if(o.eq.shield)ac+=2;if(a&&fl.includes("Difesa"))ac+=1;ac+=+o.acb||0;
     curAC=ac;if(o.acv!==ac){o.acv=ac;later("pg",o)}it.push("Classe Armatura "+ac);
     if(a&&a.s)it.push("Svantaggio a Furtività");
-    if(a&&a.f&&T("FOR")<a.f)it.push("Forza insufficiente: velocità −3 m");
+    if(a&&a.f&&T("FOR")<a.f&&o.race!=="Nano")it.push("Forza insufficiente: velocità −3 m");
     let n=1;if(["Barbaro","Guerriero","Monaco","Paladino","Ranger"].includes(o.cls)&&L>=5)n=2;
     if(o.cls==="Guerriero"){if(L>=20)n=4;else if(L>=11)n=3}
     it.push("Attacchi per azione "+n);
@@ -615,11 +623,12 @@ function renderChar(o){
     acEl.replaceChildren(...it.map(t=>h("span",{class:"chip",textContent:t})));
     const rows=[];
     const line=(name,W,off,pk)=>{
-      const m=W.r?dx:W.f?Math.max(dx,st):st,pr=o.eq[pk]!==false?p:0;
+      const mk=monkMA(o)&&monkW(name,W),m=W.r?dx:(W.f||mk)?Math.max(dx,st):st,pr=o.eq[pk]!==false?p:0;
       const ab=m+pr+(W.r&&fl.includes("Tiro")?2:0);
       const dm=off&&!fl.includes("Combattere con Due Armi")&&m>0?0:m;
       const du=!off&&!o.eq.w2&&!W.r&&!W.two&&fl.includes("Duellare")?2:0;
-      let t=name+": "+sg(ab)+" per colpire, danni "+W.d+((dm+du)?sg(dm+du):"")+" "+W.k+(pr?"":" (non competente)");
+      const dd=mk&&+W.d.split("d")[1]<MAD(L)?"1d"+MAD(L):W.d;
+      let t=name+": "+sg(ab)+" per colpire, danni "+dd+((dm+du)?sg(dm+du):"")+" "+W.k+(pr?"":" (non competente)");
       if(W.v&&!o.eq.shield&&!o.eq.w2)t+="; a due mani "+W.v+(dm?sg(dm):"");
       if((W.two||W.v)&&fl.includes("Combattere con Armi Possenti"))t+="; ripeti 1 e 2 sui dadi di danno a due mani";
       if(off&&dm===0&&m>0)t+="; seconda arma: senza modificatore";
@@ -629,7 +638,8 @@ function renderChar(o){
     };
     if(w1)line(o.eq.w1,w1,false,"pw1");
     if(w2)line(o.eq.w2,w2,!!w1,"pw2");
-    rows.push("Colpo senza armi: "+sg(st+p)+" per colpire, danni "+Math.max(1,1+st)+" contundenti");
+    if(monkMA(o)){const mm=Math.max(dx,st);rows.push("Colpo senza armi (Arti Marziali): "+sg(mm+p)+" per colpire, danni 1d"+MAD(L)+(mm?sg(mm):"")+" contundenti; un colpo senz’armi extra come azione bonus dopo l’azione di Attacco"+(L>=6?"; conta come magico":""))}
+    else rows.push("Colpo senza armi: "+sg(st+p)+" per colpire, danni "+Math.max(1,1+st)+" contundenti"+(o.cls==="Monaco"?" (Arti Marziali non attive: indossi armatura o scudo)":""));
     atkEl.replaceChildren(...rows.map(t=>h("div",{class:"chip",textContent:t})));vitSync();
   };
   const archBox=h("div",{style:"display:contents"});
